@@ -64,13 +64,10 @@ const listUsers = asyncHandler(async (req, res) => {
     ];
   }
 
-  // Admin gets plainPassword field for the User Management table display
-  const isAdmin = req.user?.role === 'admin';
   const query = User.find(filters).sort({ name: 1 });
-  if (isAdmin) query.select('+plainPassword');
 
   const users = await query;
-  res.json(users.map(u => u.toPublicJSON({ includePassword: isAdmin })));
+  res.json(users.map(u => u.toPublicJSON()));
 });
 
 const getMe = asyncHandler(async (req, res) => {
@@ -138,13 +135,12 @@ const createUser = asyncHandler(async (req, res) => {
     severity: 'Info'
   });
 
-  // Re-fetch with plainPassword so admin can see the credentials
-  const fresh = await User.findById(user._id).select('+plainPassword');
-  res.status(201).json(fresh.toPublicJSON({ includePassword: true }));
+  const fresh = await User.findById(user._id);
+  res.status(201).json(fresh.toPublicJSON());
 });
 
 const updateUser = asyncHandler(async (req, res) => {
-  const user = await User.findById(req.params.id).select('+password +plainPassword');
+  const user = await User.findById(req.params.id).select('+password');
   if (!user) {
     throw new AppError('User not found', 404);
   }
@@ -169,8 +165,8 @@ const updateUser = asyncHandler(async (req, res) => {
     severity: 'Info'
   });
 
-  const fresh = await User.findById(user._id).select('+plainPassword');
-  res.json(fresh.toPublicJSON({ includePassword: true }));
+  const fresh = await User.findById(user._id);
+  res.json(fresh.toPublicJSON());
 });
 
 const deleteUser = asyncHandler(async (req, res) => {

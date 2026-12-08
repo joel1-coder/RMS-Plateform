@@ -1,23 +1,13 @@
 const mongoose = require('mongoose');
-const dns = require('dns');
 
 /**
- * Connects Mongoose to MongoDB.
- * Override DNS to use Google public DNS so the mongodb+srv SRV record
- * resolves correctly in environments with restrictive corporate DNS.
+ * Connects Mongoose to MongoDB using the host machine's configured resolver.
  * @param {string} mongoUri MongoDB connection string.
  * @returns {Promise<typeof mongoose>}
  */
 async function connectDB(mongoUri = process.env.MONGO_URI) {
   if (!mongoUri) {
     throw new Error('MONGO_URI is required');
-  }
-
-  // Force Node.js DNS to use Google's public DNS for SRV record resolution
-  try {
-    dns.setServers(['8.8.8.8', '8.8.4.4', '1.1.1.1']);
-  } catch (e) {
-    // dns.setServers may throw if already set; safe to ignore
   }
 
   mongoose.set('strictQuery', true);

@@ -26,7 +26,7 @@ function UserModal({ onClose, onSave, userToEdit = null, allowedRoles = [] }) {
       setForm({
         name: userToEdit.name || '',
         email: userToEdit.email || '',
-        password: userToEdit.plainPassword || '', // display plain text password for admin edit
+        password: '',
         role: userToEdit.role ? userToEdit.role.charAt(0).toUpperCase() + userToEdit.role.slice(1) : 'Scholar',
         dept: userToEdit.dept || 'Computer Science',
         status: userToEdit.status || 'Active'
@@ -607,7 +607,7 @@ export default function UserManagement() {
                         </div>
                       </td>
                       <td style={{ color: 'var(--text-secondary)' }}>{user.email}</td>
-                      <td style={{ color: 'var(--text-muted)', fontFamily: 'monospace', fontSize: '12px' }}>{user.plainPassword || '-'}</td>
+                      <td style={{ color: 'var(--text-muted)', fontSize: '12px' }}>Managed securely</td>
                       <td><span className={`badge ${ROLE_COLORS[user.role?.toLowerCase()] || 'badge-gray'}`}>{user.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : '-'}</span></td>
                       <td style={{ color: 'var(--text-secondary)', fontSize: '12.5px' }}>{user.dept}</td>
                       <td style={{ color: 'var(--text-secondary)', fontSize: '12.5px' }}>{user.joined}</td>

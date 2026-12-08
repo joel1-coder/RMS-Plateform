@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const fs = require('fs/promises');
 const request = require('supertest');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 const app = require('../src/app');
@@ -6,8 +7,10 @@ const User = require('../src/models/User.model');
 
 let mongoServer;
 let adminToken;
+let scholarToken;
 let scholar;
 let supervisor;
+let uploadedPublicationPath;
 
 beforeAll(async () => {
   process.env.NODE_ENV = 'test';
@@ -58,9 +61,19 @@ beforeAll(async () => {
     .expect(200);
 
   adminToken = loginResponse.body.token;
+
+  const scholarLogin = await request(app)
+    .post('/api/auth/login')
+    .send({ email: scholar.email, password: 'scholar123', role: 'scholar' })
+    .expect(200);
+
+  scholarToken = scholarLogin.body.token;
 });
 
 afterAll(async () => {
+  if (uploadedPublicationPath) {
+    await fs.rm(uploadedPublicationPath, { force: true });
+  }
   await mongoose.disconnect();
   if (mongoServer) {
     await mongoServer.stop();
@@ -106,4 +119,32 @@ test('authorized users can list research projects', async () => {
 
   expect(Array.isArray(response.body)).toBe(true);
   expect(response.body.length).toBeGreaterThanOrEqual(1);
+});
+
+test('admin user listings never expose plaintext passwords', async () => {
+  const response = await request(app)
+    .get('/api/users?role=scholar')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .expect(200);
+
+  expect(response.body[0]).not.toHaveProperty('password');
+  expect(response.body[0]).not.toHaveProperty('plainPassword');
+});
+
+test('publication uploads return the served publication path', async () => {
+  const response = await request(app)
+    .post('/api/publication')
+    .set('Authorization', `Bearer ${scholarToken}`)
+    .field('title', 'Synthetic QA Publication')
+    .field('journal', 'QA Journal')
+    .field('pubType', 'Journal Publishing')
+    .field('date', '2026-10-23')
+    .attach('file', Buffer.from('%PDF-1.4 synthetic QA file'), {
+      filename: 'synthetic-publication.pdf',
+      contentType: 'application/pdf'
+    })
+    .expect(201);
+
+  expect(response.body.fileUrl).toMatch(/^\/uploads\/publication\//);
+  uploadedPublicationPath = require('path').resolve(__dirname, '..', response.body.fileUrl.replace(/^\//, ''));
 });

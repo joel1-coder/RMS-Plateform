@@ -1,6 +1,7 @@
 const Publication = require('../models/Publication.model');
 const User = require('../models/User.model');
 const { AppError, asyncHandler } = require('../middlewares/errorHandler');
+const { publicFileUrl } = require('../services/storageService');
 
 function formatPub(pub) {
   const doc = pub.toObject();
@@ -52,7 +53,7 @@ const createPublication = asyncHandler(async (req, res) => {
     doi: req.body.doi || '',
     status: req.body.status || 'Submitted',
     date: req.body.date || (req.body.year ? `${req.body.year}-01-01` : new Date().toISOString().slice(0, 10)),
-    fileUrl: req.file ? `/uploads/${req.file.filename}` : (req.body.fileUrl || '')
+    fileUrl: req.file ? publicFileUrl(req.file, 'publication') : (req.body.fileUrl || '')
   };
 
   const pub = await Publication.create(payload);
